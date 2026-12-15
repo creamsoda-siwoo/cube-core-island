@@ -124,6 +124,13 @@ button:disabled{opacity:.45;cursor:default}
 .box.touch #bShop,.box.touch #bView{top:50px;right:auto;left:calc(20px + clamp(86px,14vw,140px))}
 .box.touch #bView{top:98px}
 @media (max-height:560px){#ev small{display:none}#ev{top:36px;padding:1px 10px 5px}#mini{width:66px;top:44px}#feed{font-size:.75em;max-width:28%}.box.touch #feed{display:none}.tm em{display:none}.box.touch #bShop,.box.touch #bView{left:84px;top:44px}.box.touch #bView{top:92px}.tm{padding:0 6px}#teams{gap:3px}}
+#full{position:absolute;z-index:5;right:10px;top:calc(66px + clamp(86px,14vw,140px));min-height:0;height:34px;padding:0 10px;border-radius:10px;font-size:14px;background:rgba(255,255,255,.85);display:flex;align-items:center;gap:5px}
+#full i{width:13px;height:13px;border:2.5px solid var(--deep);border-radius:3px;border-style:solid dashed}
+.box.touch #full{top:50px}
+.box:fullscreen,.box.fs{width:100vw;height:100vh;height:100dvh;max-width:none;aspect-ratio:auto;margin:0;border:0;border-radius:0;box-shadow:none}
+.box:-webkit-full-screen{width:100vw;height:100vh;max-width:none;aspect-ratio:auto;margin:0;border:0;border-radius:0}
+.box.fs{position:fixed;inset:0;z-index:1000}
+body.fsOn{overflow:hidden}
 @media (prefers-reduced-motion:reduce){#msg,#hint,#dmg,#flash{transition:none}}
 </style>
 </head>
@@ -153,6 +160,7 @@ button:disabled{opacity:.45;cursor:default}
   <button id="bSneak">웅크리기</button><button id="bSlot">바꾸기</button>
   <button id="bShop">상점</button><button id="bView">시점</button>
  </div>
+ <button id="full" aria-label="전체화면"><i></i><span id="fullT">전체화면</span></button>
  <div class="ov" id="menu">
   <h2>큐브섬 코어 대작전</h2>
   <p id="mtext">너는 하늘팀이야. 팀원 로봇이 코어를 지키는 동안 다른 섬으로 쳐들어가자! 하늘에서 무슨 일이 일어날지는 아무도 몰라.</p>
@@ -161,6 +169,7 @@ button:disabled{opacity:.45;cursor:default}
    <span><b>왼쪽 클릭</b> 공격 · 블록 부수기</span><span><b>오른쪽 클릭</b> 놓기 · 던지기 · 쏘기</span>
    <span><b>Shift</b> 웅크리기 (안 떨어짐)</span><span><b>1~9 · 휠</b> 손에 든 것 바꾸기</span>
    <span><b>B</b> 상점 (내 섬에서)</span><span><b>F</b> 폭탄 · <b>G</b> 갈고리 · <b>V</b> 시점</span>
+   <span><b>Enter</b> 전체화면</span><span><b>M</b> 소리 끄기</span>
   </div>
   <div class="row"><button class="main" data-dif="normal">시작하기</button><button data-dif="easy">쉬움으로 시작</button></div>
   <p id="wins" class="dim"></p>
@@ -1005,6 +1014,7 @@ function reset(){
  P.slot=0;brk.key=null;$('#feed').innerHTML='';buildTeams();buildBar();
 }
 function start(dif){
+ try{document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}catch(err){}
  audio();DIF=DIFS[dif]||DIFS.normal;third=DEMO;reset();state='play';paused=false;
  $('#menu').hidden=$('#over').hidden=$('#pause').hidden=true;$('#hud').hidden=false;
  $('#touch').hidden=!touchMode;$('#shopTag').textContent=touchMode?'상점 버튼으로 쇼핑':'B 키로 상점';
@@ -1199,6 +1209,7 @@ window.addEventListener('keydown',ev=>{
  if(shopOpen)return;
  if(/^Digit[1-9]$/.test(ev.code))P.slot=+ev.code[5]-1;
  if(ev.code==='KeyV')third=!third;
+ if(ev.code==='Enter'){ev.preventDefault();toggleFs()}
  if(ev.code==='KeyM'){muted=!muted;hint(muted?'소리 꺼짐':'소리 켜짐')}
  if(ev.code==='KeyF'&&P.alive)throwBomb(P);
  if(ev.code==='KeyG'&&P.alive)fireHook();
@@ -1216,6 +1227,21 @@ hold('#bSlot',()=>{if(P)P.slot=(P.slot+1)%SLOTS.length});
 hold('#bShop',()=>shopOpen?closeShop():openShop());
 hold('#bView',()=>third=!third);
 $('#bar').addEventListener('pointerdown',ev=>{const s=ev.target.closest('.slot');if(s&&P){ev.stopPropagation();P.slot=+s.id.slice(2)}});
+
+/* ================= 전체화면 ================= */
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const isFs=()=>fsEl()===box||box.classList.contains('fs');
+function fakeFs(on){box.classList.toggle('fs',on);document.body.classList.toggle('fsOn',on);if(on)window.scrollTo(0,0);fsUI()}
+function fsUI(){const on=isFs();$('#fullT').textContent=on?'작게 보기':'전체화면';$('#full').setAttribute('aria-label',on?'전체화면 끄기':'전체화면');setTimeout(resize,60)}
+function toggleFs(){
+ if(isFs()){if(box.classList.contains('fs'))fakeFs(false);else{const x=document.exitFullscreen||document.webkitExitFullscreen;try{const p=x&&x.call(document);if(p&&p.then)p.then(fsUI,fsUI)}catch(err){}}return}
+ const r=box.requestFullscreen||box.webkitRequestFullscreen;
+ if(!r){fakeFs(true);return}
+ try{const p=r.call(box,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{fsUI();try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(err){}},()=>fakeFs(true))}catch(err){fakeFs(true)}}
+document.addEventListener('fullscreenchange',fsUI);document.addEventListener('webkitfullscreenchange',fsUI);
+$('#full').addEventListener('pointerdown',ev=>ev.stopPropagation());
+$('#full').addEventListener('click',ev=>{ev.stopPropagation();audio();toggleFs();$('#full').blur()});
+window.addEventListener('keydown',ev=>{if(ev.code==='Escape'&&box.classList.contains('fs')&&!shopOpen)fakeFs(false);if(ev.code==='Enter'&&state!=='play'&&!(ev.target&&ev.target.closest&&ev.target.closest('button'))){ev.preventDefault();toggleFs()}});
 
 /* ================= 루프 ================= */
 function tick(now){
