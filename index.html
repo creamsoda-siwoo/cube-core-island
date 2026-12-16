@@ -54,6 +54,15 @@ h1{font:400 clamp(32px,5.4vw,50px)/1.05 'Black Han Sans','Do Hyeon',sans-serif;m
 #streak{font-size:.85em;color:#ff9a5e;display:none}
 #bottom{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:grid;gap:5px;justify-items:center}
 #hp{width:min(42vw,300px);height:13px;border-radius:7px;background:rgba(0,0,0,.45);overflow:hidden;border:2px solid rgba(255,255,255,.85)}
+#camT{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);display:flex;gap:6px;opacity:0;pointer-events:none}
+#camT span{white-space:nowrap;background:rgba(12,20,64,.75);padding:6px 12px;border-radius:12px;font-size:1.05em;opacity:.55}
+#camT span.on{background:var(--yel);color:#1a1f4a;opacity:1;transform:scale(1.15)}
+@media (max-height:560px){#camT span{font-size:.85em;padding:4px 8px}}
+#camT.show{animation:camShow 1.3s ease-out}
+@keyframes camShow{0%{opacity:0;transform:translate(-50%,-40%)}12%{opacity:1;transform:translate(-50%,-50%)}75%{opacity:1}100%{opacity:0}}
+#pwT{background:rgba(12,20,64,.7);padding:4px 14px;border-radius:14px;font-size:1.1em;display:none;white-space:nowrap}
+#pwT i{display:block;height:5px;border-radius:3px;background:var(--yel);margin-top:3px;font-style:normal}
+#bView{display:flex;align-items:center;gap:5px}#bView i{font-style:normal;font-size:1.25em}#bView small{font-size:.8em}
 #ult{width:min(42vw,300px);height:7px;border-radius:4px;background:rgba(0,0,0,.4);overflow:hidden}
 #ult b{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#ff8a3d)}
 #ult.full{box-shadow:0 0 10px #ffd23f}
@@ -165,7 +174,8 @@ body.fsOn{overflow:hidden}
   <div id="msg"></div><div id="hint"></div>
   <div id="res"><span><i class="cog"></i><b id="rc">0</b> 톱니</span><span><i class="star"></i><b id="rs">0</b> 별조각</span><span id="streak"></span><span id="shopTag">B 키로 상점</span></div>
   <div id="board"></div>
-  <div id="bottom"><span id="ultT">R 키: 슈퍼 쿵!</span><div id="hp"><b id="hpb"></b></div><div id="ult"><b id="ultb"></b></div><div id="bar"></div></div>
+  <div id="camT"></div>
+  <div id="bottom"><div id="pwT"></div><span id="ultT">R 키: 슈퍼 쿵!</span><div id="hp"><b id="hpb"></b></div><div id="ult"><b id="ultb"></b></div><div id="bar"></div></div>
  </div>
  <div id="touch" hidden>
   <div id="stick"><i></i></div>
@@ -182,7 +192,7 @@ body.fsOn{overflow:hidden}
    <span><b>왼쪽 클릭</b> 공격 · 블록 부수기</span><span><b>오른쪽 클릭</b> 놓기 · 던지기 · 쏘기</span>
    <span><b>Shift</b> 웅크리기 (안 떨어짐)</span><span><b>1~9 · 휠</b> 손에 든 것 바꾸기</span>
    <span><b>B</b> 상점 (내 섬에서)</span><span><b>F</b> 폭탄 · <b>G</b> 갈고리 · <b>V</b> 시점</span>
-   <span><b>Enter</b> 전체화면 · <b>M</b> 소리</span><span><b>R</b> 슈퍼 쿵 · <b>Tab</b> 점수판</span>
+   <span><b>Enter</b> 전체화면 · <b>M</b> 소리</span><span><b>R</b> 슈퍼 쿵 · <b>Tab</b> 점수판</span><span><b>V</b> 시점 바꾸기 · <b>Space 꾹</b> 우산 날기</span>
   </div>
   <div class="row"><button class="main" data-dif="normal">시작하기</button><button data-dif="easy">쉬움으로 시작</button></div>
   <p id="wins" class="dim"></p>
@@ -465,7 +475,7 @@ function mkEnt(team,role,isPlayer,name){
 }
 function resetAI(e){e.ai={state:'prep',pc:0,ft:0,foe:null,ign:null,ignT:0,cst:0,bk:null,bp:0,cp:0,sT:0,sx:0,sz:0,stk:0,shopT:0,last:e.team,plan:null,R:null,H:null,tgt:-1,hunt:null,need:40,trips:0,since:0,side:null,seedT:0,bombT:2,loot:null,lootCD:20,drop:null,dropT:0,dropIgn:null}}
 function drawTag(e){const g=e.lab.g,t=TEAMS[e.team];g.clearRect(0,0,128,40);g.fillStyle='rgba(15,25,70,.72)';rr(g,6,2,116,36,10);g.fill();g.fillStyle=t.css;g.font='19px "Do Hyeon",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText((e.streak>=3?'🔥':'')+e.name,64,14);g.fillStyle='rgba(0,0,0,.5)';g.fillRect(16,27,96,6);g.fillStyle=e.hp>8?'#5fe36f':'#ff6a5e';g.fillRect(16,27,96*clamp(e.hp/20,0,1),6);e.lab.tex.needsUpdate=true;e.labHp=Math.ceil(e.hp)}
-function spawn(e){const t=TEAMS[e.team];e.pos.set(t.cx+.5+(e.isPlayer?0:rnd(-.15,.15)),13,t.cz+.5+(e.isPlayer?0:rnd(-.15,.15)));while(hits(e.pos.x,e.pos.y,e.pos.z)&&e.pos.y<TOPY+3)e.pos.y+=1;e.vel.set(0,0,0);e.yaw=Math.atan2(e.pos.x,e.pos.z);e.pitch=-.15;e.hp=20;e.alive=true;e.respawn=0;e.hurt=0;e.ground=false;e.pull=null;e.fly=0;e.streak=0;e.slam=false;e.R.g.visible=!e.isPlayer||third;e.lastHit=null;e.lastHitT=0;const keep=e.ai.trips;resetAI(e);e.ai.trips=keep;drawTag(e);burst(e.pos.x,e.pos.y+1,e.pos.z,t.c,10,true)}
+function spawn(e){const t=TEAMS[e.team];e.pos.set(t.cx+.5+(e.isPlayer?0:rnd(-.15,.15)),13,t.cz+.5+(e.isPlayer?0:rnd(-.15,.15)));while(hits(e.pos.x,e.pos.y,e.pos.z)&&e.pos.y<TOPY+3)e.pos.y+=1;e.vel.set(0,0,0);e.yaw=Math.atan2(e.pos.x,e.pos.z);e.pitch=-.15;e.hp=20;e.alive=true;e.respawn=0;e.hurt=0;e.ground=false;e.pull=null;e.fly=0;e.streak=0;e.slam=false;e.pw=null;e.pwT=0;e.glide=2.6;e.gliding=false;e.R.g.visible=!e.isPlayer||third;e.lastHit=null;e.lastHitT=0;const keep=e.ai.trips;resetAI(e);e.ai.trips=keep;drawTag(e);burst(e.pos.x,e.pos.y+1,e.pos.z,t.c,10,true)}
 
 /* ================= 물리 ================= */
 const HW=.3,HT=1.8;
@@ -474,15 +484,29 @@ function hits(x,y,z){const x0=Math.floor(x-HW),x1=Math.floor(x+HW),y0=Math.floor
 function supported(x,y,z){const yy=Math.floor(y-.01),x0=Math.floor(x-HW+.06),x1=Math.floor(x+HW-.06),z0=Math.floor(z-HW+.06),z1=Math.floor(z+HW-.06);for(let a=x0;a<=x1;a++)for(let c=z0;c<=z1;c++)if(get(a,yy,c)||get(a,yy-1,c))return true;return false}
 function cellHasEnt(x,y,z){for(const e of ents){if(!e.alive)continue;if(e.pos.x+HW>x&&e.pos.x-HW<x+1&&e.pos.z+HW>z&&e.pos.z-HW<z+1&&e.pos.y+HT>y&&e.pos.y<y+1)return true}return false}
 function underFeet(e){const y=Math.floor(e.pos.y-.05);const x0=Math.floor(e.pos.x-HW+.05),x1=Math.floor(e.pos.x+HW-.05),z0=Math.floor(e.pos.z-HW+.05),z1=Math.floor(e.pos.z+HW-.05);for(let a=x0;a<=x1;a++)for(let c=z0;c<=z1;c++)if(get(a,y,c)===PAD)return PAD;return 0}
+const PW={big:{n:'거대화',ic:'🍄',c:0xff6a8a,d:'크게 커져서 두 배로 멀리 날려요'},speed:{n:'번개 신발',ic:'⚡',c:0xffd23f,d:'엄청 빨라져요'},magnet:{n:'자석',ic:'🧲',c:0x5cc8ff,d:'톱니와 별조각이 끌려와요'},star:{n:'무적 별',ic:'⭐',c:0xffffff,d:'안 다치고, 부딪힌 적이 날아가요'},rocket:{n:'로켓 점프',ic:'🚀',c:0xff8a3d,d:'아주 높이 뛰어요'}};
+function givePw(e){const ks=Object.keys(PW);const k=ks[Math.random()*ks.length|0],p=PW[k];e.pw=k;e.pwT=k==='star'?8:13;e.pwMax=e.pwT;
+ feed(`${tag(e)} 가 행운 상자에서 <b>${p.ic} ${p.n}</b>!`);if(e.isPlayer){big(`${p.ic} ${p.n}!`,'#'+p.c.toString(16).padStart(6,'0'));hint(p.d)}}
+let luckT=20;const _v=new T.Vector3();
+function spawnLucky(){const spots=[[0,0,3],[27,0,2],[-27,0,2],[0,27,2],[0,-27,2],[9,9,1],[-9,9,1],[9,-9,1],[-9,-9,1]];
+ for(let tr=0;tr<12;tr++){const [cx,cz,r]=spots[Math.random()*spots.length|0];const x=cx+Math.round(rnd(-r,r)),z=cz+Math.round(rnd(-r,r));let top=-1;for(let y=22;y>=5;y--)if(get(x,y,z)){top=y;break}
+  if(top<8||top>14)continue;addDrop('lucky',1,x+.5,TOPY+4,z+.5);hint('🎁 하늘에서 행운 상자가 떨어져요! 미니맵의 무지개 점을 찾아요');sfx('event');return}}
+const luckyMat=new T.MeshLambertMaterial({map:TX.rain,emissive:0xffffff,emissiveIntensity:.35}),luckyGeo=new T.BoxGeometry(.6,.6,.6);
+const umbGeo=new T.ConeGeometry(1.15,.55,8,1,true),umbMat=new T.MeshLambertMaterial({color:0xff7ab8,side:T.DoubleSide,emissive:0x552244});
+const umb=new T.Group();{const c=new T.Mesh(umbGeo,umbMat);umb.add(c);const st=new T.Mesh(new T.CylinderGeometry(.03,.03,1.3,5),new T.MeshLambertMaterial({color:0x5a4a3a}));st.position.y=-.7;umb.add(st);
+ for(let i=0;i<8;i++){const dot=new T.Mesh(new T.SphereGeometry(.09,6,4),new T.MeshBasicMaterial({color:[0xffe45c,0x7be07b,0x5cc8ff,0xb08cff][i%4]}));const a=i/8*Math.PI*2;dot.position.set(Math.cos(a)*1.02,-.24,Math.sin(a)*1.02);umb.add(dot)}}
+umb.visible=false;scene.add(umb);
+const auraGeo=new T.TorusGeometry(.75,.07,6,24);
 function phys(e,dt,wx,wz,spd,jump,guard){
+ if(e.pw==='speed')spd*=1.65;else if(e.pw==='big')spd*=1.1;if(e.gliding)spd=Math.max(spd,6.5);
  if(e.pull){const p=e.pull;p.t+=dt;const dx=p.x-e.pos.x,dy=p.y-e.pos.y,dz=p.z-e.pos.z,d=Math.hypot(dx,dy,dz);
   if(d<.7||p.t>1.6||!get(p.bx,p.by,p.bz)){e.pull=null;e.vel.multiplyScalar(.6);e.vel.y=Math.max(e.vel.y,4.5);e.fly=.35}
   else{const s=Math.min(20,4+p.t*40);e.vel.set(dx/d*s,dy/d*s+.6,dz/d*s)}}
  else{
-  const k=e.ground?12:(e.fly>0?.5:3.2);
+  const k=e.ground?12:e.gliding?3.5:(e.fly>0?.5:3.2);
   e.vel.x+=(wx*spd-e.vel.x)*Math.min(1,k*dt);e.vel.z+=(wz*spd-e.vel.z)*Math.min(1,k*dt);
-  if(jump&&e.ground){e.vel.y=JUMPV;e.ground=false}
-  e.vel.y=Math.max(-32,e.vel.y-GRAV*dt);
+  if(jump&&e.ground){e.vel.y=JUMPV*(e.pw==='rocket'?1.6:1);e.ground=false;if(e.pw==='rocket')burst(e.pos.x,e.pos.y,e.pos.z,0xff8a3d,5)}
+  e.vel.y=Math.max(-32,e.vel.y-GRAV*dt);if(e.gliding)e.vel.y=Math.max(e.vel.y,-2.3);
  }
  const gd=guard&&!e.pull&&e.fly<=0;
  let n=e.pos.x+e.vel.x*dt,blk=false;
@@ -595,23 +619,26 @@ const chestMat=[new T.MeshLambertMaterial({color:0xb9844f}),new T.MeshLambertMat
 function addDrop(kind,n,x,y,z,vx,vy,vz){let m;
  if(kind==='cog'){m=new T.Mesh(cogGeo,cogMat);m.rotation.x=Math.PI/2}
  else if(kind==='star')m=new T.Mesh(dStarGeo,dStarMat);
+ else if(kind==='lucky')m=new T.Mesh(luckyGeo,luckyMat);
  else{m=new T.Group();const b=new T.Mesh(new T.BoxGeometry(.7,.45,.5),chestMat[0]);b.castShadow=true;m.add(b);const l=new T.Mesh(new T.BoxGeometry(.74,.16,.54),chestMat[1]);l.position.y=.28;m.add(l);const lk=new T.Mesh(new T.BoxGeometry(.12,.14,.04),chestMat[1]);lk.position.set(0,.12,.27);m.add(lk)}
  m.castShadow=true;scene.add(m);
- drops.push({kind,n,p:new T.Vector3(x,y,z),v:new T.Vector3(vx||0,vy||0,vz||0),m,t:kind==='chest'?70:40,rest:false,seed:Math.random()*6})}
+ drops.push({kind,n,p:new T.Vector3(x,y,z),v:new T.Vector3(vx||0,vy||0,vz||0),m,t:kind==='chest'?70:kind==='lucky'?50:40,rest:false,seed:Math.random()*6})}
 const LOOT=[['폭탄 3개',e=>e.inv.bomb+=3],['갈고리 총',e=>{if(e.hook)e.inv.star+=4;e.hook=true}],['꼬마 포탑 2개',e=>e.inv.turret+=2],['별조각 6개',e=>e.inv.star+=6],['덩굴 씨앗 4개',e=>e.inv.seed+=4],['통통 점프대 4개',e=>e.inv.pad+=4],['플라즈마 해머',e=>{if(e.weapon>=2)e.inv.star+=5;e.weapon=2}]];
 function updDrops(dt){
  for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.t-=dt;
   if(d.rest&&!get(Math.floor(d.p.x),Math.floor(d.p.y-.3),Math.floor(d.p.z)))d.rest=false;
-  if(!d.rest){d.v.y-=(d.kind==='chest'?9:GRAV*.7)*dt;if(d.kind==='chest')d.v.y=Math.max(d.v.y,-4);d.p.addScaledVector(d.v,dt);d.v.x*=.98;d.v.z*=.98;
+  if(d.kind==='cog'||d.kind==='star'){const mg=ents.find(e=>e.alive&&e.pw==='magnet'&&d.p.distanceTo(e.pos)<9);if(mg){d.p.lerp(_v.set(mg.pos.x,mg.pos.y+.8,mg.pos.z),Math.min(1,dt*5));d.v.set(0,0,0);d.rest=true}}
+  if(!d.rest){d.v.y-=(d.kind==='chest'||d.kind==='lucky'?9:GRAV*.7)*dt;if(d.kind==='chest'||d.kind==='lucky')d.v.y=Math.max(d.v.y,-4);d.p.addScaledVector(d.v,dt);d.v.x*=.98;d.v.z*=.98;
    const by=Math.floor(d.p.y-.3);if(d.v.y<0&&get(Math.floor(d.p.x),by,Math.floor(d.p.z))){d.p.y=by+1.3;d.v.set(0,0,0);d.rest=true}}
   let gone=d.t<=0||d.p.y<-10;
   if(!gone)for(const e of ents){if(!e.alive)continue;if(Math.abs(e.pos.x-d.p.x)<1&&Math.abs(e.pos.z-d.p.z)<1&&d.p.y>e.pos.y-.6&&d.p.y<e.pos.y+2.3){
    if(d.kind==='cog')e.inv.cog+=d.n;else if(d.kind==='star')e.inv.star+=d.n;
+   else if(d.kind==='lucky'){givePw(e);sfx('chest',d.p);burst(d.p.x,d.p.y,d.p.z,0xff9ad5,14)}
    else{const L=LOOT[Math.random()*LOOT.length|0];L[1](e);feed(`${tag(e)} 가 보물 상자에서 <b style="color:#ffd23f">${L[0]}</b>!`);if(e.isPlayer)big('보물 상자: '+L[0],'#ffd23f');sfx('chest',d.p)}
-   if(e.isPlayer&&d.kind!=='chest'){sfx('pick');hint(d.kind==='cog'?`톱니 ${d.n}개!`:`별조각 ${d.n}개!`)}
+   if(e.isPlayer&&(d.kind==='cog'||d.kind==='star')){sfx('pick');hint(d.kind==='cog'?`톱니 ${d.n}개!`:`별조각 ${d.n}개!`)}
    burst(d.p.x,d.p.y,d.p.z,d.kind==='star'?0xc49bff:0xffcf3a,6,true);gone=true;break}}
   if(gone){scene.remove(d.m);drops.splice(i,1);continue}
-  const tt=performance.now()/1000+d.seed;d.m.position.set(d.p.x,d.p.y+(d.rest?Math.sin(tt*3)*.1:0)-(d.kind==='chest'?.3:0),d.p.z);if(d.kind!=='chest')d.m.rotation.y=tt*2.5;
+  const tt=performance.now()/1000+d.seed;d.m.position.set(d.p.x,d.p.y+(d.rest?Math.sin(tt*3)*.1:0)-(d.kind==='chest'?.3:0)+(d.kind==='lucky'?.1:0),d.p.z);if(d.kind!=='chest')d.m.rotation.y=tt*(d.kind==='lucky'?1.5:2.5);if(d.kind==='lucky')d.m.rotation.x=Math.sin(tt)*.3;
   d.m.visible=d.t>5||Math.sin(d.t*20)>0}
 }
 
@@ -640,7 +667,7 @@ function turretSpot(e,x,y,z){return inb(x,y,z)&&!get(x,y,z)&&!cellHasEnt(x,y,z)}
 /* ================= 싸움 ================= */
 let DIF;
 const DIFS={easy:{cd:.85,hit:.5,leave:50,spd:3.4},normal:{cd:.6,hit:.68,leave:30,spd:3.9}};
-function hurt(t,amt,src){if(!t.alive||state!=='play')return;if(src&&src!==t&&src.team!==t.team)src.ult=Math.min(1,(src.ult||0)+amt/28);t.hp-=amt*(1-ARM[t.armor].r);t.hurt=.22;t.regen=5;if(src&&src!==t){t.lastHit=src;t.lastHitT=7}
+function hurt(t,amt,src){if(!t.alive||state!=='play')return;if(t.pw==='star'){if(src&&src!==t&&t.isPlayer)sfx('zap',t.pos);return}if(t.pw==='big')amt*=.6;if(src&&src!==t&&src.team!==t.team)src.ult=Math.min(1,(src.ult||0)+amt/28);t.hp-=amt*(1-ARM[t.armor].r);t.hurt=.22;t.regen=5;if(src&&src!==t){t.lastHit=src;t.lastHitT=7}
  if(t.isPlayer){$('#dmg').style.opacity=.8;setTimeout(()=>$('#dmg').style.opacity=0,160)}
  if(t.hp<=0)die(t)}
 const waves=[];
@@ -652,7 +679,7 @@ function slamHit(e){const p=e.pos;sfx('boom',p);shake(p,.9);burst(p.x,p.y+.2,p.z
  if(!e.isPlayer)feed(`${tag(e)} 의 슈퍼 쿵!`)}
 function updWaves(dt){for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.t+=dt;w.m.scale.setScalar(1+w.t*14);w.m.material.opacity=Math.max(0,1-w.t/.45);if(w.t>.45){scene.remove(w.m);waves.splice(i,1)}}}
 function strike(a,t){a.atk=a.isPlayer?.42:DIF.cd;a.swing=.3;const dx=t.pos.x-a.pos.x,dz=t.pos.z-a.pos.z,l=Math.hypot(dx,dz)||1;
- t.vel.x+=dx/l*6.5*KB;t.vel.z+=dz/l*6.5*KB;t.vel.y=Math.max(t.vel.y,5.2*(KB>1?1.5:1));t.ground=false;t.pull=null;if(KB>1)t.fly=.6;sfx('hit',t.pos);hurt(t,WEAP[a.weapon].d,a)}
+ const kb=6.5*KB*(a.pw==='big'?1.9:1)*(t.pw==='big'?.55:1);t.vel.x+=dx/l*kb;t.vel.z+=dz/l*kb;t.vel.y=Math.max(t.vel.y,5.2*(KB>1?1.5:1));t.ground=false;t.pull=null;if(KB>1)t.fly=.6;sfx('hit',t.pos);hurt(t,WEAP[a.weapon].d,a)}
 function tag(e){return `<b style="color:${TEAMS[e.team].css}">${e.name}</b>`}
 const STREAK={3:'불타는 연속 3킬!',5:'멈출 수 없는 5킬!',7:'하늘의 지배자 7킬!'};
 function die(t){if(!t.alive)return;t.alive=false;t.hp=0;t.R.g.visible=false;t.pull=null;burst(t.pos.x,t.pos.y+1,t.pos.z,TEAMS[t.team].c,16);sfx('die',t.pos);
@@ -867,6 +894,7 @@ function seekDrop(e,dt){const A=e.ai;A.dropT-=dt;
  return steerTo(e,A.drop.p.x,A.drop.p.z,dt,.2)}
 function botThink(e,dt){
  const A=e.ai;A.pc-=dt;A.shopT-=dt;A.ft-=dt;A.ignT-=dt;A.seedT-=dt;A.bombT-=dt;A.lootCD-=dt;
+ if(A.state!=='go'&&e.ground){const lk=drops.find(d=>d.kind==='lucky'&&d.rest&&Math.abs(d.p.y-.3-e.pos.y)<1.5&&Math.hypot(d.p.x-e.pos.x,d.p.z-e.pos.z)<10);if(lk)return steerTo(e,lk.p.x,lk.p.z,dt,.1)}
  const ln=nodeAt(e.pos);if(ln>=0)A.last=ln;
  if(atHome(e))botShop(e);
  if(A.ft<=0){A.ft=.3;A.foe=pickFoe(e)}
@@ -1016,7 +1044,11 @@ function clearWorldThings(){endEvent();GRAV=27;JUMPV=8.6;KB=1;nightTarget=0;
 
 /* ================= 플레이어 ================= */
 const key={};let mouseL=false,mouseR=false,placeT=0,third=false,sneakT=false,locked=false,noLock=false,touchMode=false,shopOpen=false,paused=false,shopTab=0;
-const joy={id:null,x:0,y:0,vx:0,vz:0};let lookId=null,lx=0,ly=0;
+const joy={id:null,x:0,y:0,vx:0,vz:0};let lookId=null,lx=0,ly=0,lookT0=0,lookMv=0,lastTap=0,lastTapX=0,lastTapY=0;
+let camMode=0,camD=0;const CAMS=[{n:'1인칭',ic:'👀',d:0},{n:'3인칭',ic:'🎥',d:4},{n:'하늘 시점',ic:'🦅',d:7.5}];
+function camBtn(){const c=CAMS[camMode];$('#bView').innerHTML=`<i>${c.ic}</i><small>${c.n}</small>`}
+function setCam(m){camMode=(m+CAMS.length)%CAMS.length;third=camMode>0;camBtn();
+ const t=$('#camT');t.innerHTML=CAMS.map((x,i)=>`<span class="${i===camMode?'on':''}">${x.ic} ${x.n}</span>`).join('');t.classList.remove('show');void t.offsetWidth;t.classList.add('show');sfx('swing')}
 const SLOTS=['w','jelly','brick','steel','pad','seed','bomb','turret','hook'];
 const brk={key:null,p:0};
 let aim=null,hookAim=null,shakeAmt=0;
@@ -1026,6 +1058,8 @@ function playerIntent(){
  if(joy.id!==null){f-=joy.vz;s+=joy.vx}
  const sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);let wx=-sy*f+cy*s,wz=-cy*f-sy*s;const l=Math.hypot(wx,wz);if(l>1){wx/=l;wz/=l}
  const sn=!!(key.ShiftLeft||key.ShiftRight||sneakT);
+ P.gliding=!!key.Space&&!P.ground&&!P.pull&&P.vel.y<0&&P.glide>0&&!P.slam;
+ if(!P.ground&&P.vel.y<-7&&!P.toldGlide&&P.pos.y<12.5){P.toldGlide=true;hint('🪂 점프를 꾹 누르고 있으면 우산을 펴서 날 수 있어요!')}
  return{wx,wz,spd:sn?1.9:4.6,jump:!!key.Space,guard:sn}}
 function playerActions(dt){
  const eye=eyeOf(P),d=lookDir(P);
@@ -1077,7 +1111,7 @@ let state='menu',time=0,sudden=false,starCnt=0,starT=0,lastT=0,wins=0;
 const SD=360;
 try{wins=+localStorage.getItem('cci.wins')||0}catch(err){}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
-function reset(){
+function reset(){luckT=20;
  clearWorldThings();buildWorld();placeCores();time=0;sudden=false;starCnt=0;starT=0;evNext=35;evBag=[];evLog=[];nightK=0;
  SPOTS.forEach(s=>{s.n=0;s.t=0;s.labN=-1});TEAMS.forEach(t=>{t.core=true;t.gen=0;t.genT=0;t.genLv=0;t.zap=false;t.shield=0;t.labN=-1});starN=-1;
  for(const e of ents)scene.remove(e.R.g);ents.length=0;
@@ -1090,7 +1124,7 @@ function reset(){
 }
 function start(dif){
  try{document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}catch(err){}
- audio();DIF=DIFS[dif]||DIFS.normal;third=DEMO;reset();state='play';paused=false;
+ audio();DIF=DIFS[dif]||DIFS.normal;third=DEMO||camMode>0;camD=DEMO?4:CAMS[camMode].d;reset();state='play';paused=false;
  $('#menu').hidden=$('#over').hidden=$('#pause').hidden=true;$('#hud').hidden=false;
  $('#touch').hidden=!touchMode;$('#shopTag').textContent=touchMode?'상점 버튼으로 쇼핑':'B 키로 상점';
  if(!touchMode&&!DEMO)tryLock();
@@ -1121,7 +1155,9 @@ function update(dt){
  updEvents(dt);updCores(dt);
  for(const e of ents){
   if(!e.alive){if(e.respawn>0){e.respawn-=dt;if(e.respawn<=0){if(TEAMS[e.team].core)spawn(e);else e.respawn=-1}}continue}
-  e.atk-=dt;e.hurt-=dt;e.swing-=dt;e.lastHitT-=dt;e.regen-=dt;
+  e.atk-=dt;e.hurt-=dt;e.swing-=dt;e.lastHitT-=dt;e.regen-=dt;e.starHit=(e.starHit||0)-dt;
+  if(e.pw){e.pwT-=dt;if(e.pwT<=0){e.pw=null;if(e.isPlayer)hint('파워가 끝났어요')}}
+  if(e.ground)e.glide=Math.min(2.6,(e.glide||0)+dt*2);else if(e.gliding){e.glide-=dt;if(Math.random()<dt*14)burst(e.pos.x+rnd(-.8,.8),e.pos.y+2.4,e.pos.z+rnd(-.8,.8),0xffffff,1)}
   if(e.regen<=0&&e.hp<20){e.hp=Math.min(20,e.hp+1);e.regen=2.5}
   let it;
   if(e.isPlayer&&!DEMO){it=playerIntent();phys(e,dt,it.wx,it.wz,it.spd,it.jump,it.guard);playerActions(dt)}
@@ -1132,8 +1168,11 @@ function update(dt){
   if(!e.alive)continue;
   for(const t of TEAMS)if(t.gen>0&&Math.abs(e.pos.x-t.G.x-.5)<1.2&&Math.abs(e.pos.z-t.G.z-.5)<1.2&&Math.abs(e.pos.y-13)<.8){e.inv.cog+=t.gen;if(e.isPlayer)sfx('pick');t.gen=0}
   spotPick(e,dt);
+  if(e.pw==='star')for(const o of ents){if(!o.alive||o.team===e.team||o.starHit>0||o.pw==='star')continue;const dx=o.pos.x-e.pos.x,dz=o.pos.z-e.pos.z,d=Math.hypot(dx,dz);if(d>1.15||Math.abs(o.pos.y-e.pos.y)>1.6)continue;
+   o.starHit=.7;const l=d||1;o.vel.x+=dx/l*11;o.vel.z+=dz/l*11;o.vel.y=Math.max(o.vel.y,7);o.ground=false;o.pull=null;o.fly=.5;sfx('boing',o.pos);burst(o.pos.x,o.pos.y+1,o.pos.z,0xffe45c,8);hurt(o,3,e)}
   if(starCnt>0&&Math.abs(e.pos.x-.5)<1.2&&Math.abs(e.pos.z-.5)<1.2&&Math.abs(e.pos.y-13)<.8){e.inv.star+=starCnt;if(e.isPlayer){sfx('pick');hint(`별조각 ${starCnt}개!`)}starCnt=0}
  }
+ luckT-=dt;if(luckT<=0){luckT=rnd(16,26);if(drops.filter(d=>d.kind==='lucky').length<2)spawnLucky()}
  updShots(dt);updDrops(dt);updWaves(dt);updTurrets(dt);updParts(dt);updBolts(dt);
  if(!P.alive&&P.respawn<0){end(false);return}
  const alive=TEAMS.filter(t=>teamAlive(t.i));
@@ -1145,6 +1184,10 @@ const hl=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1.01,1.01,1.01
 const hookMark=new T.Mesh(new T.RingGeometry(.25,.4,16),new T.MeshBasicMaterial({color:0x7dffb0,side:T.DoubleSide,depthTest:false,transparent:true}));hookMark.renderOrder=5;scene.add(hookMark);
 const vm=new T.Group();vm.position.set(.36,-.34,-.55);cam.add(vm);let vmKey='';
 function animBot(e,dt){const R=e.R;R.g.position.copy(e.pos);R.g.rotation.y=e.yaw;
+ e.sc=(e.sc||1)+((e.pw==='big'?1.75:1)-(e.sc||1))*Math.min(1,dt*6);R.g.scale.setScalar(e.sc);
+ if(e.pw&&!e.aura){e.aura=new T.Mesh(auraGeo,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85}));e.aura.rotation.x=Math.PI/2;scene.add(e.aura)}
+ if(e.aura){e.aura.visible=!!e.pw&&e.alive&&(e.pwT>2.5||Math.sin(e.pwT*20)>0);if(e.pw){e.aura.position.set(e.pos.x,e.pos.y+.08+Math.sin(performance.now()/200)*.05,e.pos.z);e.aura.scale.setScalar(e.sc);e.aura.rotation.z+=dt*3;
+  if(e.pw==='star')e.aura.material.color.setHSL(performance.now()/600%1,1,.6);else e.aura.material.color.setHex(PW[e.pw].c)}}
  const sp=Math.hypot(e.vel.x,e.vel.z);e.walk+=sp*dt*3.2;const a=e.ground?Math.sin(e.walk)*Math.min(1,sp/3)*.75:.5;
  R.hipL.rotation.x=a;R.hipR.rotation.x=e.ground?-a:-.3;R.armL.rotation.x=e.ground?-a*.8:-2.6;
  R.armR.rotation.x=e.swing>0?-1.3+Math.sin(e.swing*20)*.6:e.pull?-2.8:a*.8;
@@ -1181,14 +1224,16 @@ function render(dt){
  for(const s of SPOTS){s.m.rotation.y=tt*1.6;s.m.position.y=s.y+2+Math.sin(tt*2+s.x)*.12;s.m.visible=s.k==='heal'||s.k==='chest'||s.n>0;const key=s.k==='chest'?s.n+':'+Math.ceil(s.rate-s.t):s.n;if(key!==s.labN){s.labN=key;drawSpot(s)}}
  starGem.rotation.y=tt*1.8;starGem.visible=starCnt>0;if(starCnt!==starN){starN=starCnt;drawPad(starLab,starCnt,'#d8c2ff','별조각')}
  if(state!=='play'){updJellies(dt);updParts(dt)}
- for(const e of ents){if(!e.alive)continue;e.R.g.visible=!e.isPlayer||third||DEMO;animBot(e,dt)}
+ for(const e of ents){if(!e.alive)continue;e.R.g.visible=!e.isPlayer||camD>.6||DEMO;animBot(e,dt)}
  if(P&&state!=='menu'){
   const eye=eyeOf(P);cam.rotation.y=P.yaw;cam.rotation.x=P.pitch;cam.rotation.z=0;
-  if(third||DEMO||!P.alive){const d=lookDir(P),back=d.clone().negate();const h=rayVox(eye,back,4);const dist=h?Math.max(.6,h.t-.25):4;cam.position.copy(eye).addScaledVector(back,dist).add(new T.Vector3(0,.35,0));if(!P.alive){cam.position.y=Math.max(cam.position.y,8)}}
+  const tD=DEMO||!P.alive?4:CAMS[camMode].d;camD+=(tD-camD)*Math.min(1,dt*7);if(Math.abs(tD-camD)<.02)camD=tD;
+  if(camD>.25){const d=lookDir(P),back=d.clone().negate();const base=eye.clone();base.y+=camD>4?(camD-4)*.4:0;const h=rayVox(base,back,camD);const dist=h?Math.max(.6,h.t-.25):camD;cam.position.copy(base).addScaledVector(back,dist).add(new T.Vector3(0,.35*Math.min(1,camD/4),0));if(!P.alive){cam.position.y=Math.max(cam.position.y,8)}}
   else cam.position.copy(eye);
   if(shakeAmt>0){cam.position.x+=rnd(-1,1)*shakeAmt*.25;cam.position.y+=rnd(-1,1)*shakeAmt*.25;cam.rotation.z=rnd(-1,1)*shakeAmt*.04;shakeAmt=Math.max(0,shakeAmt-dt*1.6)}
-  const fovT=P.pull?88:P.fly>0?82:75;if(Math.abs(cam.fov-fovT)>.1){cam.fov+=(fovT-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix()}
-  vm.visible=!third&&!DEMO&&P.alive;
+  const fovT=P.pull?88:P.gliding?84:P.fly>0?82:P.pw==='speed'&&Math.hypot(P.vel.x,P.vel.z)>5?81:75;if(Math.abs(cam.fov-fovT)>.1){cam.fov+=(fovT-cam.fov)*Math.min(1,dt*6);cam.updateProjectionMatrix()}
+  vm.visible=camD<.3&&!DEMO&&P.alive;
+  umb.visible=!!(P.gliding&&P.alive);if(umb.visible){umb.position.set(P.pos.x,P.pos.y+(camD<.3?2.35:2.55),P.pos.z);umb.rotation.y+=dt*2;umb.rotation.z=Math.sin(performance.now()/300)*.08}
   const vk=SLOTS[P.slot]+P.weapon;if(vk!==vmKey){vmKey=vk;vm.clear();const hm=heldMesh(SLOTS[P.slot],P);if(['hook','turret','seed','bomb'].includes(SLOTS[P.slot]))hm.scale.setScalar(SLOTS[P.slot]==='hook'?.45:.6);vm.add(hm)}
   const bob=P.ground?Math.sin(P.walk)*Math.min(1,Math.hypot(P.vel.x,P.vel.z)/4):0;vm.position.set(.36+bob*.02,-.34+Math.abs(bob)*.02,-.55);
   vm.rotation.x=P.swing>0?-Math.sin(P.swing/.3*Math.PI)*.9:0;
@@ -1212,7 +1257,7 @@ TEAMS.forEach(t=>MCOL[3+t.i]=t.css);
 function drawMini(){const S=160,c=S/2,k=S/64;mg.clearRect(0,0,S,S);mg.save();mg.beginPath();mg.arc(c,c,c,0,7);mg.clip();
  for(let x=-32;x<32;x++)for(let z=-32;z<32;z++){let b=0;for(let y=TOPY;y>=5;y--){b=get(x,y,z);if(b)break}if(b){mg.fillStyle=MCOL[b]||'#888';mg.fillRect(c+x*k,c+z*k,k+.4,k+.4)}}
  for(const t of TEAMS){mg.save();mg.translate(c+(t.K.x+.5)*k,c+(t.K.z+.5)*k);mg.rotate(Math.PI/4);mg.fillStyle=t.core?t.css:'#444';mg.strokeStyle='#fff';mg.lineWidth=1.5;mg.fillRect(-4,-4,8,8);mg.strokeRect(-4,-4,8,8);mg.restore()}
- for(const d of drops){mg.fillStyle=d.kind==='star'?'#c49bff':d.kind==='cog'?'#ffcf3a':'#ff9a3d';mg.fillRect(c+d.p.x*k-1.5,c+d.p.z*k-1.5,3,3)}
+ for(const d of drops){if(d.kind==='lucky'){mg.fillStyle=`hsl(${performance.now()/4%360},90%,65%)`;mg.strokeStyle='#fff';mg.lineWidth=1.5;mg.beginPath();mg.arc(c+d.p.x*k,c+d.p.z*k,4.5,0,7);mg.fill();mg.stroke();continue}mg.fillStyle=d.kind==='star'?'#c49bff':d.kind==='cog'?'#ffcf3a':'#ff9a3d';mg.fillRect(c+d.p.x*k-1.5,c+d.p.z*k-1.5,3,3)}
  const icon=(p,ch)=>{mg.font='14px sans-serif';mg.textAlign='center';mg.textBaseline='middle';mg.fillText(ch,c+p.x*k,c+p.z*k)};
  if(balloon)icon(balloon.p,'🎈');if(tornado.g.visible)icon(tornado.p,'🌪️');if(whale.g.visible)icon(whale.g.position,'🐋');
  for(const M of meteors)if(M.w){mg.strokeStyle='#ff3b3b';mg.lineWidth=2;mg.beginPath();mg.arc(c+M.w.position.x*k,c+M.w.position.z*k,4,0,7);mg.stroke()}
@@ -1235,6 +1280,7 @@ function hud(dt){
  miniT-=dt;if(miniT<=0){miniT=.2;drawMini();if(boardOn)drawBoard()}
  const u=clamp(P.ult||0,0,1);$('#ultb').style.width=u*100+'%';const full=u>=1&&P.alive;$('#ult').classList.toggle('full',full);$('#ultT').style.display=full&&!touchMode?'block':'none';$('#bUlt').hidden=!full;
  $('#board').style.display=boardOn?'block':'none';
+ {const el=$('#pwT');if(P.pw&&P.alive){const p=PW[P.pw];el.style.display='block';const h=`${p.ic} ${p.n} <b>${Math.ceil(P.pwT)}</b><i style="width:${P.pwT/P.pwMax*100}%"></i>`;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}else el.style.display='none'}
 }
 let boardOn=false;
 function drawBoard(){const rows=ents.slice().sort((a,b)=>(b.kills+b.cores*3)-(a.kills+a.cores*3));
@@ -1273,15 +1319,16 @@ view.addEventListener('pointerdown',ev=>{
  if(state!=='play'||paused||shopOpen||DEMO)return;
  if(ev.pointerType==='touch'){enableTouch();const r=view.getBoundingClientRect();
   if(ev.clientX-r.left<r.width*.42&&joy.id===null){joy.id=ev.pointerId;joy.x=ev.clientX;joy.y=ev.clientY;joy.vx=joy.vz=0;const st=$('#stick');st.style.display='block';st.style.left=(ev.clientX-r.left)+'px';st.style.top=(ev.clientY-r.top)+'px';st.firstElementChild.style.transform=''}
-  else if(lookId===null){lookId=ev.pointerId;lx=ev.clientX;ly=ev.clientY}
+  else if(lookId===null){lookId=ev.pointerId;lx=ev.clientX;ly=ev.clientY;lookT0=performance.now();lookMv=0}
   try{view.setPointerCapture(ev.pointerId)}catch(err){}return}
  audio();
  if(!locked&&!noLock){tryLock();return}
  if(ev.button===0)mouseL=true;if(ev.button===2){mouseR=true;placeT=0}});
 view.addEventListener('pointermove',ev=>{if(ev.pointerType!=='touch'||!P)return;
  if(ev.pointerId===joy.id){let dx=(ev.clientX-joy.x)/45,dy=(ev.clientY-joy.y)/45;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}joy.vx=dx;joy.vz=dy;$('#stick').firstElementChild.style.transform=`translate(${dx*30}px,${dy*30}px)`}
- else if(ev.pointerId===lookId){look(ev.clientX-lx,ev.clientY-ly,.0065);lx=ev.clientX;ly=ev.clientY}});
-function endTouch(ev){if(ev.pointerId===joy.id){joy.id=null;joy.vx=joy.vz=0;$('#stick').style.display='none'}if(ev.pointerId===lookId)lookId=null}
+ else if(ev.pointerId===lookId){const dx=ev.clientX-lx,dy=ev.clientY-ly;lookMv+=Math.abs(dx)+Math.abs(dy);look(dx,dy,.0072*(1+Math.min(.8,Math.hypot(dx,dy)/60)));lx=ev.clientX;ly=ev.clientY}});
+function endTouch(ev){if(ev.pointerId===joy.id){joy.id=null;joy.vx=joy.vz=0;$('#stick').style.display='none'}if(ev.pointerId===lookId){lookId=null;const now=performance.now();
+  if(now-lookT0<320&&lookMv<16){if(now-lastTap<450&&Math.hypot(ev.clientX-lastTapX,ev.clientY-lastTapY)<70){lastTap=0;setCam(camMode+1)}else{lastTap=now;lastTapX=ev.clientX;lastTapY=ev.clientY}}}}
 view.addEventListener('pointerup',ev=>{if(ev.pointerType==='touch')return endTouch(ev);if(ev.button===0)mouseL=false;if(ev.button===2)mouseR=false});
 view.addEventListener('pointercancel',endTouch);
 window.addEventListener('blur',()=>{for(const k in key)key[k]=false;mouseL=mouseR=false});
@@ -1294,7 +1341,7 @@ window.addEventListener('keydown',ev=>{
  if(ev.code==='Escape'&&shopOpen){closeShop();return}
  if(shopOpen)return;
  if(/^Digit[1-9]$/.test(ev.code))P.slot=+ev.code[5]-1;
- if(ev.code==='KeyV')third=!third;
+ if(ev.code==='KeyV')setCam(camMode+1);
  if(ev.code==='Enter'){ev.preventDefault();toggleFs()}
  if(ev.code==='KeyM'){muted=!muted;hint(muted?'소리 꺼짐':'소리 켜짐')}
  if(ev.code==='KeyF'&&P.alive)throwBomb(P);
@@ -1305,7 +1352,7 @@ window.addEventListener('keydown',ev=>{
 });
 window.addEventListener('keyup',ev=>{key[ev.code]=false;if(ev.code==='Tab')boardOn=false});
 function enableTouch(){if(touchMode)return;touchMode=true;box.classList.add('touch');$('#touch').hidden=state!=='play';$('#keys').hidden=true}
-if(COARSE){touchMode=true;box.classList.add('touch');$('#keys').hidden=true;$('#mtext').textContent+=' 왼쪽을 끌어 움직이고 오른쪽을 끌어 둘러봐요. 아래 칸을 눌러 도구를 골라요.'}
+if(COARSE){touchMode=true;box.classList.add('touch');$('#keys').hidden=true;$('#mtext').textContent+=' 왼쪽을 끌어 움직이고 오른쪽을 끌어 둘러봐요. 오른쪽을 두 번 톡톡 치면 시점이 바뀌어요. 점프를 꾹 누르면 우산으로 날아요.'}
 function hold(id,down,up){const b=$(id);b.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();audio();down()});const u=ev=>{ev.preventDefault();ev.stopPropagation();up&&up()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('pointerleave',u)}
 hold('#bHit',()=>mouseL=true,()=>mouseL=false);
 hold('#bPut',()=>{mouseR=true;placeT=0},()=>mouseR=false);
@@ -1313,7 +1360,8 @@ hold('#bJump',()=>key.Space=true,()=>key.Space=false);
 hold('#bSneak',()=>{sneakT=!sneakT;$('#bSneak').classList.toggle('on',sneakT)});
 hold('#bSlot',()=>{if(P)P.slot=(P.slot+1)%SLOTS.length});
 hold('#bShop',()=>shopOpen?closeShop():openShop());
-hold('#bView',()=>third=!third);
+hold('#bView',()=>setCam(camMode+1));
+camBtn();
 hold('#bUlt',()=>{if(P)superSlam(P)});
 hold('#bBoard',()=>{boardOn=!boardOn;if(boardOn)drawBoard()});
 $('#bar').addEventListener('pointerdown',ev=>{const s=ev.target.closest('.slot');if(s&&P){ev.stopPropagation();P.slot=+s.id.slice(2)}});
@@ -1342,7 +1390,7 @@ function tick(now){
 }
 reset();state='menu';
 if(wins)$('#wins').textContent=`지금까지 이긴 판 ${wins}`;
-window.__cci={start,update,get state(){return state},set state(v){state=v},ents,TEAMS,get P(){return P},get time(){return time},set time(v){time=v},get,missing,NODES,render,buy,SHOPK,throwBomb,setKey:(k,v)=>key[k]=v,setMouse:(l,r)=>{mouseL=l;mouseR=r},rayVox,lookDir,eyeOf,openShop,closeShop,put,startEvent,get ev(){return ev},drops,turrets,fireHook,useSeed,get balloon(){return balloon},jellies,get evNext(){return evNext},set evNext(v){evNext=v},superSlam,SPOTS,get boardOn(){return boardOn},endEvent};
+window.__cci={start,update,get state(){return state},set state(v){state=v},ents,TEAMS,get P(){return P},get time(){return time},set time(v){time=v},get,missing,NODES,render,buy,SHOPK,throwBomb,setKey:(k,v)=>key[k]=v,setMouse:(l,r)=>{mouseL=l;mouseR=r},rayVox,lookDir,eyeOf,openShop,closeShop,put,startEvent,get ev(){return ev},drops,turrets,fireHook,useSeed,get balloon(){return balloon},jellies,get evNext(){return evNext},set evNext(v){evNext=v},superSlam,SPOTS,get boardOn(){return boardOn},endEvent,setCam,get camMode(){return camMode},get camD(){return camD},givePw,spawnLucky,umb};
 if(DEMO)start('normal');
 requestAnimationFrame(t=>{lastT=t;tick(t)});
 </script>
